@@ -1,12 +1,7 @@
 package Simulator;
 
-import Archive.DoorEventListener;
-import Archive.DoorPanels;
-import Archive.DoorSensor;
 import javafx.application.Platform;
-import javafx.scene.Cursor;
 import javafx.scene.Group;
-import javafx.scene.Node;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;

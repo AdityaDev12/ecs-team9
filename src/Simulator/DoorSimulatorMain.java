@@ -2,6 +2,7 @@ package Simulator;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
 import java.util.function.Consumer;
 
@@ -48,7 +49,7 @@ public class DoorSimulatorMain extends Application {
         );
 
         scene.setOnKeyPressed(e -> {
-            if (e.getText().equalsIgnoreCase("g")) {
+            if (e.getCode() == KeyCode.G) {
                 gui.toggleGridVisible();
             }
         });

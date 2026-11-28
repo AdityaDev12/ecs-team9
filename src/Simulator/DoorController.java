@@ -12,6 +12,7 @@ public class DoorController {
     private final int elevator;
     private final DoorGUIMain gui;
     private final Timeline ticker;
+    private boolean started = false;
 
     // reports door states to Manager
     private final IntConsumer statusReporter;
@@ -66,6 +67,10 @@ public class DoorController {
 
     // start automatic door operation
     public void start() {
+        if (started) {
+            return;
+        }
+        started = true;
         gui.onDoorPositionChanged(0.0);
         updateStatus();
         updateState();

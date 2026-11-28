@@ -1,6 +1,5 @@
 package Harness;
 
-import Archive.DoorSensor;
 import Simulator.DoorGUIMain;
 import SoftwareBus.SoftwareBus;
 import SoftwareBus.Message;
@@ -14,6 +13,20 @@ import javafx.animation.Timeline;
 import javafx.util.Duration;
 import java.util.UUID;
 
+/**
+ * Coordinates communication and operation of Door subsystem:
+ *
+ * registers with SoftwareBus, subscribes to door movement commands,
+ * forwards received OPEN and CLOSE commands to DoorController,
+ * initializes Door GUI, manages SoftwareBus message polling,
+ * publishes door state updates to other ECS components,
+ * can report (in)active states of obstruction and overweight sensors
+ *
+ * Manager doesn't determine when or why doors should move; it
+ * does not interpret conditions or determine their causes, it
+ * executes OPEN/CLOSE commands received from other subsystems.
+ */
+
 public class Manager {
     private static final int POLL_INTERVAL_MS = 50;
     private final SoftwareBus bus;
@@ -23,8 +36,6 @@ public class Manager {
     private DoorController controller;
     private DoorGUIMain gui;
     private Timeline busPoller;
-    private boolean obstructionActive = false;
-    private boolean overweightActive = false;
 
     // constructor
     public Manager(
@@ -158,30 +169,6 @@ public class Manager {
                             "[DoorManager] Unknown door command: " + command
                     );
         }
-    }
-
-    // update/publish obstruction sensor condition
-    public void updateObstructionSensor(boolean active) {
-        if (obstructionActive == active) {
-            return;
-        }
-        obstructionActive = active;
-        if (gui != null) {
-            gui.setSensor(DoorSensor.OBSTRUCTION, active);
-        }
-        publishSensorStatus(Topics.OBSTRUCTION, active);
-    }
-
-    // update/publish overweight sensor condition
-    public void updateOverweightSensor(boolean active) {
-        if (overweightActive == active) {
-            return;
-        }
-        overweightActive = active;
-        if (gui != null) {
-            gui.setSensor(DoorSensor.OVERLOAD, active);
-        }
-        publishSensorStatus(Topics.OVERWEIGHT, active);
     }
 
     // publish sensor condition through SoftwareBus

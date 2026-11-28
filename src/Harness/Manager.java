@@ -171,25 +171,33 @@ public class Manager {
         }
     }
 
-    // publish sensor condition through SoftwareBus
+    /**
+     * Publishes the current status of an obstruction or overweight sensor
+     * through the Software Bus.
+     * @param topic the sensor topic (OBSTRUCTION or OVERWEIGHT)
+     * @param active true if the sensor is active; false otherwise
+     */
     private void publishSensorStatus(int topic, boolean active) {
+        if (topic != Topics.OBSTRUCTION && topic != Topics.OVERWEIGHT) {
+            System.err.println("[DoorManager] Invalid sensor topic: " + topic);
+            return;
+        }
+        int status = active
+                ? DoorProtocol.SENSOR_ACTIVE
+                : DoorProtocol.SENSOR_CLEAR;
         Message message = new Message(
                 topic,
                 elevator,
-                new int[]{
-                        active
-                                ? DoorProtocol.SENSOR_ACTIVE
-                                : DoorProtocol.SENSOR_CLEAR
-                }
+                new int[]{status}
         );
         bus.publish(managerId, message);
+        String sensorName = topic == Topics.OBSTRUCTION
+                ? "obstruction"
+                : "overweight";
         System.out.println(
-                "[DoorManager] Published "
-                        + (topic == Topics.OBSTRUCTION
-                        ? "obstruction"
-                        : "overweight")
+                "[DoorManager] Published " + sensorName
                         + " sensor status: "
-                        + active
+                        + (active ? "ACTIVE" : "INACTIVE")
         );
     }
 

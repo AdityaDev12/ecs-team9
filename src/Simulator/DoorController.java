@@ -1,6 +1,5 @@
 package Simulator;
 
-import Archive.DoorSensor;
 import Protocol.DoorProtocol;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -8,61 +7,53 @@ import javafx.util.Duration;
 import java.util.function.IntConsumer;
 
 public class DoorController {
-    // door movement duration
-    private static final int TICK_MS = 50;
-    private final double fullTravelTimeMs;
+    private static final int TICK_MS = 50; // door movement duration
     private final double speedPerMs;
+    private final int elevator;
+    private final DoorGUIMain gui;
+    private final Timeline ticker;
+
+    // reports door states to Manager
+    private final IntConsumer statusReporter;
+
+    // internal door movement
     private enum Motion {
         OPENING,
         CLOSING,
         STOPPED
     }
 
-    private final int elevator;
-    private final DoorGUIMain gui;
-    private final Timeline ticker;
-
-    // callback to report door states to Manager
-    private final IntConsumer statusReporter;
-    // callback to report sensor readings (overload / obstruction) to Manager
-    private final IntConsumer conditionReporter;
     private int lastPublishedState = -1;
-
     private double percentOpen = 0.0;
     private Motion motion = Motion.STOPPED;
 
     // constructor
     public DoorController(
-            DoorGUIMain gui, int elevator, double fullTravelTimeMs,
-            IntConsumer statusReporter, IntConsumer conditionReporter) {
+            DoorGUIMain gui,
+            int elevator,
+            double fullTravelTimeMs,
+            IntConsumer statusReporter) {
 
-        if(fullTravelTimeMs <= 0) {
+        if (gui == null || statusReporter == null) {
             throw new IllegalArgumentException(
-                    "Door travel time must be positive"
+                    "[DoorCtlr]: GUI and status reporter cannot be null"
+            );
+        }
+        if (elevator < 1 || elevator > 4) {
+            throw new IllegalArgumentException(
+                    "[DoorCtlr]: Invalid elevator number"
+            );
+        }
+        if (!Double.isFinite(fullTravelTimeMs) || fullTravelTimeMs <= 0) {
+            throw new IllegalArgumentException(
+                    "[DoorCtlr]: Door travel time must be positive and finite"
             );
         }
 
         this.gui = gui;
         this.elevator = elevator;
-        this.fullTravelTimeMs = fullTravelTimeMs;
-
         this.speedPerMs = 100.0 / fullTravelTimeMs;
-
         this.statusReporter = statusReporter;
-        this.conditionReporter = conditionReporter;
-
-        // sensors only report: clicking overload or obstruction sends active / clear
-        gui.addListener((sensor, active, fromUser) -> {
-            if (sensor == DoorSensor.OVERLOAD) {
-                conditionReporter.accept(active
-                        ? DoorProtocol.OVERLOAD_ACTIVE
-                        : DoorProtocol.OVERLOAD_CLEAR);
-            } else if (sensor == DoorSensor.OBSTRUCTION) {
-                conditionReporter.accept(active
-                        ? DoorProtocol.OBSTRUCTION_ACTIVE
-                        : DoorProtocol.OBSTRUCTION_CLEAR);
-            }
-        });
 
         ticker = new Timeline(
                 new KeyFrame(
@@ -73,48 +64,44 @@ public class DoorController {
         ticker.setCycleCount(Timeline.INDEFINITE);
     }
 
-
-    // starts automatic door operation
+    // start automatic door operation
     public void start() {
         gui.onDoorPositionChanged(0.0);
         updateStatus();
+        updateState();
         ticker.play();
     }
 
-
-    // stop animation
+    // stop animation timer when subsystem shuts down
     public void stop() {
         ticker.stop();
     }
 
-
-    // door response methods
-
+    // execute OPEN command
     public void openDoor() {
+        // door is already fully open
         if (percentOpen >= 100.0) {
             motion = Motion.STOPPED;
             updateState();
+            updateStatus();
             return;
         }
         motion = Motion.OPENING;
-        publishState(DoorProtocol.OPENING);
+        updateState();
         updateStatus();
     }
 
+    // execute CLOSE command
     public void closeDoor() {
+        // door is already fully closed
         if (percentOpen <= 0.0) {
             motion = Motion.STOPPED;
             updateState();
+            updateStatus();
             return;
         }
         motion = Motion.CLOSING;
-        publishState(DoorProtocol.CLOSING);
-        updateStatus();
-    }
-
-    public void stopDoor() {
-        motion = Motion.STOPPED;
-        publishState(DoorProtocol.STOPPED);
+        updateState();
         updateStatus();
     }
 
@@ -153,7 +140,7 @@ public class DoorController {
         updateStatus();
     }
 
-    // door state reporting
+    // determine/report current door state
     private void updateState() {
         if (motion == Motion.OPENING) {
             publishState(DoorProtocol.OPENING);
@@ -178,7 +165,6 @@ public class DoorController {
         statusReporter.accept(state);
     }
 
-
     // update simulator's displayed status
     private void updateStatus() {
         String state;
@@ -193,13 +179,12 @@ public class DoorController {
         } else {
             state = "STOPPED";
         }
-        gui.setStatus(
-                "Elevator " + elevator + ": " + state
-        );
+        gui.setStatus("Elevator " + elevator + ": " + state);
     }
 
-    // accessors
+    // accessor
     public double getPercentOpen() {
         return percentOpen;
     }
 }
+

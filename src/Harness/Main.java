@@ -2,120 +2,53 @@ package Harness;
 
 import SoftwareBus.SoftwareBus;
 
-
+/**
+ * The entry point for Door subsystem:
+ *
+ * configures elevator number, door movement speed, and
+ * SoftwareBus connection setting. It establishes either
+ * standalone or router-based SoftwareBus connection,
+ * creates Door Manager, and starts Door subsystem and GUI
+ *
+ * optional DoorCommandTest is implemented here to simulate
+ * commands and verify subsystem's basic operation
+ */
 public final class Main {
     public static void main(String[] args) {
-
+        // Door subsystem configuration
         String routerIp = "127.0.0.1";
         int routerPort = 5001;
         int elevator = 1;
         double doorSpeed = 3000.0;
 
+        // connection and testing options
         boolean useRouter = false;
+        // CHANGE TO 'false' TO DEACTIVE TEST
+        boolean runTest = true;
 
-        // read command-line arguments
-        for (int i = 0; i < args.length; i++) {
-            switch (args[i]) {
-                case "--router-ip" -> {
-                    if (++i >= args.length) {
-                        System.err.println("Missing router IP.");
-                        return;
-                    }
-                    routerIp = args[i];
-                    useRouter = true;
-                }
-                case "--router-port" -> {
-                    if (++i >= args.length) {
-                        System.err.println("Missing router port.");
-                        return;
-                    }
-                    try {
-                        routerPort = Integer.parseInt(args[i]);
-                    } catch (NumberFormatException e) {
-                        System.err.println("Router port must be an integer.");
-                        return;
-                    }
-                }
-                case "--elevator" -> {
-                    if (++i >= args.length) {
-                        System.err.println("Missing elevator number.");
-                        return;
-                    }
-                    try {
-                        elevator = Integer.parseInt(args[i]);
-                    } catch (NumberFormatException e) {
-                        System.err.println("Elevator must be an integer.");
-                        return;
-                    }
-                }
-                case "--door-speed" -> {
-                    if (++i >= args.length) {
-                        System.err.println("Missing door speed.");
-                        return;
-                    }
-                    try {
-                        doorSpeed = Double.parseDouble(args[i]);
-                    } catch (NumberFormatException e) {
-                        System.err.println("Door speed must be a number.");
-                        return;
-                    }
-                }
-                default -> {
-                    System.err.println("Unknown argument: " + args[i]);
-                    printUsage();
-                    return;
-                }
-            }
-        }
-
-        // validate configuration
-        if (routerPort < 1 || routerPort > 65535) {
-            System.err.println("Invalid router port.");
-            return;
-        }
-        if (elevator < 1 || elevator > 4) {
-            System.err.println("Elevator must be 1-4.");
-            return;
-        }
-        if (!Double.isFinite(doorSpeed) || doorSpeed <= 0) {
-            System.err.println("Door speed must be positive.");
-            return;
-        }
-        if (routerIp.isBlank()) {
-            System.err.println("Router IP cannot be empty.");
-            return;
-        }
-
-        // create SoftwareBus connection
+        // create Software Bus connection
         SoftwareBus bus;
+
         if (useRouter) {
             bus = new SoftwareBus(routerIp, routerPort);
-            System.out.println("[Door] Connecting to router "
+            System.out.println("[DoorMain] Connecting to router "
                     + routerIp + ":" + routerPort);
         } else {
             bus = new SoftwareBus();
-            System.out.println("[Door] Starting standalone Door instance.");
+            System.out.println("[DoorMain] Starting standalone Door instance.");
         }
 
-        // start one Door instance for the selected elevator
-        Manager manager = new Manager(
-                bus,
-                elevator,
-                doorSpeed
-        );
+        // create Door Manager
+        Manager manager = new Manager(bus, elevator, doorSpeed);
+
+        // run simulated commands when testing
+        if (runTest) {
+            DoorCommandTest test = new DoorCommandTest(bus, elevator);
+            test.start();
+        }
+
+        // start Door subsystem and GUI
         manager.start();
-    }
-
-    private static void printUsage() {
-        System.out.println("""
-                Usage: java Harness.Main
-                    [--router-ip IP]
-                    [--router-port PORT]
-                    [--elevator 1-4]
-                    [--door-speed MS]
-
-                Without --router-ip, a local SoftwareBus is used.
-                """);
     }
 }
 

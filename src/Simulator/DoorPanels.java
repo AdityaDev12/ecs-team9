@@ -1,4 +1,4 @@
-package Archive;
+package Simulator;
 
 import javafx.scene.Node;
 

@@ -1,6 +1,7 @@
 package Harness;
 
 import Simulator.DoorGUIMain;
+import Simulator.DoorSensor;
 import SoftwareBus.SoftwareBus;
 import SoftwareBus.Message;
 import SoftwareBus.Topics;
@@ -86,6 +87,8 @@ public class Manager {
     // connect GUI and DoorController
     private void initializeDoor(DoorGUIMain doorGui) {
         gui = doorGui;
+        // listen for sensor interactions from GUI
+        gui.addListener(this::handleSensorChanged);
         controller = new DoorController(
                 gui,
                 elevator,
@@ -93,7 +96,6 @@ public class Manager {
                 this::publishDoorStatus
         );
         controller.start();
-
         // begin receiving SoftwareBus messages
         startBusPolling();
     }
@@ -168,6 +170,31 @@ public class Manager {
                     System.err.println(
                             "[DoorManager] Unknown door command: " + command
                     );
+        }
+    }
+
+    /**
+     * Handles sensor state changes reported by the Door GUI.
+     *
+     * publishes obstruction and overweight sensor updates
+     * when their states are changed through user interaction
+     */
+    private void handleSensorChanged(
+            DoorSensor sensor,
+            boolean active,
+            boolean fromUser) {
+        // only publish sensor changes triggered through the GUI
+        if (!fromUser) {
+            return;
+        }
+        switch (sensor) {
+            case OBSTRUCTION ->
+                    publishSensorStatus(Topics.OBSTRUCTION, active);
+            case OVERLOAD ->
+                    publishSensorStatus(Topics.OVERWEIGHT, active);
+            default -> {
+                // door position sensors are handled separately
+            }
         }
     }
 

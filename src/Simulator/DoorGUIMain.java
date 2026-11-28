@@ -1,6 +1,7 @@
 package Simulator;
 
 import javafx.application.Platform;
+import javafx.scene.Cursor;
 import javafx.scene.Group;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
@@ -126,6 +127,16 @@ public class DoorGUIMain {
                         2
                 )
         );
+        // allow the user to toggle obstruction sensor
+        obstructionButton.setCursor(Cursor.HAND);
+        obstructionButton.setOnMouseClicked(event -> {
+            change(
+                    DoorSensor.OBSTRUCTION,
+                    !state.get(DoorSensor.OBSTRUCTION),
+                    true
+            );
+            event.consume();
+        });
 
         // overload indicator
         overload = rect(
@@ -146,6 +157,17 @@ public class DoorGUIMain {
                 14
         );
         overloadText.setMouseTransparent(true);
+        // allow the user to toggle the overweight sensor
+        Group overloadButton = new Group(overload, overloadText);
+        overloadButton.setCursor(Cursor.HAND);
+        overloadButton.setOnMouseClicked(event -> {
+            change(
+                    DoorSensor.OVERLOAD,
+                    !state.get(DoorSensor.OVERLOAD),
+                    true
+            );
+            event.consume();
+        });
 
         // status
         status = text("", 1, ROWS - 2.2, 14);
@@ -162,8 +184,7 @@ public class DoorGUIMain {
                 text("closed", CENTER_COL - 1.2, SENSOR_ROW - 0.6, 12),
                 text("open", RIGHT_POCKET_END_COL - 0.9, SENSOR_ROW - 0.6, 12),
                 obstructionButton,
-                overload,
-                overloadText,
+                overloadButton,
                 status
         );
 
@@ -194,19 +215,16 @@ public class DoorGUIMain {
     public void onDoorPositionChanged(double open) {
         fx(() -> {
             panels.setOpenAmount(open);
-
             change(
                     DoorSensor.FULLY_CLOSED,
                     open <= 0.001,
                     false
             );
-
             change(
                     DoorSensor.FULLY_OPEN_LEFT,
                     open >= 0.999,
                     false
             );
-
             change(
                     DoorSensor.FULLY_OPEN_RIGHT,
                     open >= 0.999,
@@ -246,14 +264,11 @@ public class DoorGUIMain {
             DoorSensor sensor,
             boolean on,
             boolean fromUser) {
-
         if (state.get(sensor) == on) {
             return;
         }
-
         state.put(sensor, on);
         refresh(sensor);
-
         for (DoorEventListener listener : listeners) {
             listener.onSensorChanged(sensor, on, fromUser);
         }
@@ -288,7 +303,6 @@ public class DoorGUIMain {
     }
 
     private static Polygon marker(double col) {
-
         double cx = x(col);
         double y0 = y(SENSOR_ROW);
         double s = px(0.5);
